@@ -3,9 +3,33 @@ import React, { useState, useEffect, useRef } from "react";
 // Import SheetJS
 import * as XLSX from 'xlsx';
 
+// Get default date range: endDate is tomorrow, startDate is one month before endDate
+function getDefaultDates() {
+  const today = new Date();
+
+  const endDate = new Date(today);
+  endDate.setDate(today.getDate() + 1);
+
+  const startDate = new Date(endDate);
+  startDate.setMonth(endDate.getMonth() - 1);
+
+  const formatDate = (date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
+  return {
+    startDate: formatDate(startDate),
+    endDate: formatDate(endDate)
+  };
+}
+
 export default function Main() {
-  const [startDate, setStartDate] = useState("2025-03-06");
-  const [endDate, setEndDate] = useState("2025-03-13");
+  const defaultDates = getDefaultDates();
+  const [startDate, setStartDate] = useState(defaultDates.startDate);
+  const [endDate, setEndDate] = useState(defaultDates.endDate);
   const [supplierId, setSupplierId] = useState("");
   const [username, setUsername] = useState("");
   const [activeTab, setActiveTab] = useState("settings");
@@ -316,8 +340,9 @@ export default function Main() {
 
   // Reset form values
   const handleReset = () => {
-    setStartDate("2025-03-06");
-    setEndDate("2025-03-13");
+    const defaultDates = getDefaultDates();
+    setStartDate(defaultDates.startDate);
+    setEndDate(defaultDates.endDate);
     setSupplierId("");
     setUsername("");
     setQueryResults(null);
