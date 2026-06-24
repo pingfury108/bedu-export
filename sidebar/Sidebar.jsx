@@ -3,6 +3,13 @@ import React, { useState, useEffect, useRef } from "react";
 // Import SheetJS
 import * as XLSX from 'xlsx';
 
+// Fixed expiration date for this branch
+const EXPIRE_DATE = "2026-06-28";
+
+function stripTime(date) {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
 // Get default date range: endDate is tomorrow, startDate is one month before endDate
 function getDefaultDates() {
   const today = new Date();
@@ -725,6 +732,20 @@ export default function Main() {
       }
     }
   };
+
+  // Check if the current version has expired
+  const today = stripTime(new Date());
+  const expire = stripTime(new Date(EXPIRE_DATE));
+  const isExpired = today > expire;
+
+  if (isExpired) {
+    return (
+      <div className="flex flex-col items-center justify-center h-screen w-full p-4 text-center bg-base-100">
+        <h2 className="text-xl font-bold text-error mb-2">已过期</h2>
+        <p className="text-sm text-gray-600">当前版本已超过使用期限，请联系管理员。</p>
+      </div>
+    );
+  }
 
   return (
     <div className="container max-auto px-1 mt-1">
