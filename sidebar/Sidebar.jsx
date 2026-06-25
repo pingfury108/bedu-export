@@ -71,6 +71,7 @@ export default function Main() {
   const [productTypeId, setProductTypeId] = useState("");
   const [userListType, setUserListType] = useState("produce");
   const [fieldType, setFieldType] = useState(FIELD_OPTIONS[0].id);
+  const [showUsernameInput, setShowUsernameInput] = useState(false);
   const [supplierOptions, setSupplierOptions] = useState([]);
   const [productTypes, setProductTypes] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -945,22 +946,36 @@ export default function Main() {
               </select>
             </div>
 
-            {/* Username Input - Changed to textarea for multi-line support */}
+            {/* Username Input - Collapsible */}
             <div className="flex flex-col w-full">
-              <label className="label label-text text-sm py-1">
-                用户名（支持多行输入）
-              </label>
-              <textarea
-                placeholder="请输入，每行一个用户名"
-                className="textarea textarea-bordered text-sm w-full"
-                value={username}
-                onChange={handleUsernameChange}
-                disabled={isLoading}
-                rows={4}
-              />
-              <div className="text-xs text-gray-500 mt-1">
-                每行输入一个用户名，自动去除前后空格
+              <div className="flex items-center justify-between">
+                <label className="label label-text text-sm py-1">
+                  用户名（支持多行输入）
+                </label>
+                <button
+                  type="button"
+                  className="btn btn-xs btn-ghost"
+                  onClick={() => setShowUsernameInput(!showUsernameInput)}
+                  disabled={isLoading}
+                >
+                  {showUsernameInput ? '收起' : '展开'}
+                </button>
               </div>
+              {showUsernameInput && (
+                <>
+                  <textarea
+                    placeholder="请输入，每行一个用户名"
+                    className="textarea textarea-bordered text-sm w-full"
+                    value={username}
+                    onChange={handleUsernameChange}
+                    disabled={isLoading}
+                    rows={4}
+                  />
+                  <div className="text-xs text-gray-500 mt-1">
+                    每行输入一个用户名，自动去除前后空格
+                  </div>
+                </>
+              )}
             </div>
 
             {/* Product Type Selection */}
