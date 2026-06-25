@@ -31,10 +31,7 @@ const FIELD_COLUMN_MAP = {
     opTIme: '操作时间',
     shitiURL: '试题链接',
     tiganHasPic: '题干含图片',
-    tiganSourceOutside: '题干外部来源',
-    tigan: '题干内容',
-    tiganUploadPic: '题干上传图片',
-    landingURL: '落地页链接'
+    tiganSourceOutside: '题干外部来源'
   }
 };
 
@@ -824,57 +821,71 @@ export default function Main() {
   }
 
   return (
-    <div className="container max-auto px-1 mt-1">
-      {activeTab === 'settings' && (
-        <div className="w-full mt-2">
-          <div className="flex flex-col gap-3">
-            {/* Date Range Selection */}
-            <div className="flex flex-col w-full">
-              <label className="label label-text text-sm py-1">
-                日期范围
-              </label>
-              <div className="flex items-center gap-2">
+    <div className="flex flex-col h-screen bg-base-100">
+      {/* Scrollable content */}
+      <div className="flex-1 overflow-y-auto px-3 py-3 space-y-3">
+        {/* Filter card */}
+        <div className="card card-compact bg-base-100 shadow-sm border border-base-200">
+          <div className="card-body p-3">
+            <h2 className="text-sm font-bold mb-2">筛选条件</h2>
+
+            <div className="grid grid-cols-2 gap-2">
+              <div className="flex flex-col">
+                <label className="label-text text-xs py-0">开始日期</label>
                 <input
                   type="date"
-                  className="input input-sm input-bordered w-full text-sm"
+                  className="input input-sm input-bordered"
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
                 />
-                <span className="text-center text-sm">至</span>
+              </div>
+              <div className="flex flex-col">
+                <label className="label-text text-xs py-0">结束日期</label>
                 <input
                   type="date"
-                  className="input input-sm input-bordered w-full text-sm"
+                  className="input input-sm input-bordered"
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
                 />
               </div>
             </div>
 
-            {/* User List Type Selection */}
-            <div className="flex flex-col w-full">
-              <label className="label label-text text-sm py-1">
-                试题类型
-              </label>
-              <select
-                className="select select-sm select-bordered w-full text-sm"
-                value={userListType}
-                onChange={(e) => setUserListType(e.target.value)}
-                disabled={isLoading}
-              >
-                <option value="produce">试题生产</option>
-                <option value="audit">试题审核</option>
-                <option value="fieldDetail">字段明细</option>
-              </select>
+            <div className="grid grid-cols-2 gap-2 mt-2">
+              <div className="flex flex-col">
+                <label className="label-text text-xs py-0">试题类型</label>
+                <select
+                  className="select select-sm select-bordered"
+                  value={userListType}
+                  onChange={(e) => setUserListType(e.target.value)}
+                  disabled={isLoading}
+                >
+                  <option value="produce">生产</option>
+                  <option value="audit">审核</option>
+                  <option value="fieldDetail">字段明细</option>
+                </select>
+              </div>
+              <div className="flex flex-col">
+                <label className="label-text text-xs py-0">线索类型</label>
+                <select
+                  className="select select-sm select-bordered"
+                  value={productTypeId}
+                  onChange={(e) => setProductTypeId(e.target.value)}
+                  disabled={isLoading}
+                >
+                  {productTypes.map(type => (
+                    <option key={type.id} value={type.id}>
+                      {type.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
-            {/* Field Type Selection (only for fieldDetail) */}
             {userListType === 'fieldDetail' && (
-              <div className="flex flex-col w-full">
-                <label className="label label-text text-sm py-1">
-                  字段类型
-                </label>
+              <div className="flex flex-col mt-2">
+                <label className="label-text text-xs py-0">字段类型</label>
                 <select
-                  className="select select-sm select-bordered w-full text-sm"
+                  className="select select-sm select-bordered"
                   value={fieldType}
                   onChange={(e) => setFieldType(e.target.value)}
                   disabled={isLoading}
@@ -888,13 +899,10 @@ export default function Main() {
               </div>
             )}
 
-            {/* Supplier ID Dropdown */}
-            <div className="flex flex-col w-full">
-              <label className="label label-text text-sm py-1">
-                供应商ID
-              </label>
+            <div className="flex flex-col mt-2">
+              <label className="label-text text-xs py-0">供应商</label>
               <select
-                className="select select-sm select-bordered w-full text-sm"
+                className="select select-sm select-bordered"
                 value={supplierId}
                 onChange={(e) => setSupplierId(e.target.value)}
                 disabled={isLoading}
@@ -906,152 +914,135 @@ export default function Main() {
                 ))}
               </select>
             </div>
-
-            {/* Username Input - Collapsible */}
-            <div className="flex flex-col w-full">
-              <div className="flex items-center justify-between">
-                <label className="label label-text text-sm py-1">
-                  用户名（支持多行输入）
-                </label>
-                <button
-                  type="button"
-                  className="btn btn-xs btn-ghost"
-                  onClick={() => setShowUsernameInput(!showUsernameInput)}
-                  disabled={isLoading}
-                >
-                  {showUsernameInput ? '收起' : '展开'}
-                </button>
-              </div>
-              {showUsernameInput && (
-                <>
-                  <textarea
-                    placeholder="请输入，每行一个用户名"
-                    className="textarea textarea-bordered text-sm w-full"
-                    value={username}
-                    onChange={handleUsernameChange}
-                    disabled={isLoading}
-                    rows={4}
-                  />
-                  <div className="text-xs text-gray-500 mt-1">
-                    每行输入一个用户名，自动去除前后空格
-                  </div>
-                </>
-              )}
-            </div>
-
-            {/* Product Type Selection */}
-            <div className="flex flex-col w-full">
-              <label className="label label-text text-sm py-1">
-                线索类型
-              </label>
-              <select
-                className="select select-sm select-bordered w-full text-sm"
-                value={productTypeId}
-                onChange={(e) => setProductTypeId(e.target.value)}
-                disabled={isLoading}
-              >
-                {productTypes.map(type => (
-                  <option key={type.id} value={type.id}>
-                    {type.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Pending message */}
-            {pendingMessage && (
-              <div className="text-warning text-sm flex items-center">
-                <span className="loading loading-spinner loading-xs mr-2"></span>
-                {pendingMessage}
-              </div>
-            )}
-
-            {/* Error message with retry button */}
-            {error && (
-              <div className="text-error text-sm flex items-center justify-between">
-                <span>错误: {error}</span>
-                <button
-                  className="btn btn-xs btn-error"
-                  onClick={handleRetry}
-                >
-                  重试
-                </button>
-              </div>
-            )}
-
-            {/* Loading indicator */}
-            {isLoading && !pendingMessage && (
-              <div className="text-info text-sm flex items-center">
-                <span className="loading loading-spinner loading-xs mr-2"></span>
-                加载中...
-              </div>
-            )}
-
-            {/* Results display area */}
-            {queryResults && (
-              <div className="mt-2 p-2 bg-base-200 rounded-md">
-                <div className="text-sm font-medium">查询结果</div>
-                <div className="flex justify-between text-xs mt-1">
-                  <span>总数: {totalCount}</span>
-                  <span>页数: {currentPage}/{pageCount}</span>
-                  <span>每页: {itemsPerPage}条</span>
-                </div>
-              </div>
-            )}
-
-            {/* Export Progress with Stop Button */}
-            {isExporting && (
-              <div className="mt-2">
-                <div className="flex justify-between text-xs mb-1">
-                  <span>{exportStatus}</span>
-                  <span>{exportProgress}%</span>
-                </div>
-                <div className="flex gap-2 items-center">
-                  <progress
-                    className="progress progress-primary flex-1"
-                    value={exportProgress}
-                    max="100"
-                  ></progress>
-                  <button
-                    className="btn btn-xs btn-error"
-                    onClick={handleStopExport}
-                    disabled={shouldStopExport.current}
-                  >
-                    停止
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Action Buttons */}
-            <div className="flex gap-2 mt-1">
-              <button
-                className="btn btn-sm btn-outline flex-1 text-sm"
-                onClick={handleReset}
-                disabled={isLoading || isExporting}
-              >
-                重置
-              </button>
-              <button
-                className="btn btn-sm btn-primary flex-1 text-sm"
-                onClick={handleQuery}
-                disabled={isLoading || isExporting}
-              >
-                查询
-              </button>
-              <button
-                className="btn btn-sm btn-accent flex-1 text-sm"
-                onClick={handleExport}
-                disabled={isLoading || isExporting || !queryResults}
-              >
-                {isExporting ? (
-                  <span className="loading loading-spinner loading-xs"></span>
-                ) : '导出'}
-              </button>
-            </div>
           </div>
         </div>
-      )}
+
+        {/* Username card */}
+        <div className="card card-compact bg-base-100 shadow-sm border border-base-200">
+          <div className="card-body p-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-bold">用户名筛选</h2>
+              <button
+                type="button"
+                className="btn btn-xs btn-ghost"
+                onClick={() => setShowUsernameInput(!showUsernameInput)}
+                disabled={isLoading}
+              >
+                {showUsernameInput ? '收起' : '展开'}
+              </button>
+            </div>
+            {showUsernameInput && (
+              <textarea
+                placeholder="请输入，每行一个用户名"
+                className="textarea textarea-bordered text-sm w-full mt-2"
+                value={username}
+                onChange={handleUsernameChange}
+                disabled={isLoading}
+                rows={3}
+              />
+            )}
+            {!showUsernameInput && username && (
+              <p className="text-xs text-gray-500 mt-1">
+                已输入 {username.split('\n').filter(l => l.trim()).length} 个用户名
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* Query result card */}
+        {queryResults && (
+          <div className="card card-compact bg-base-200 border border-base-300">
+            <div className="card-body p-3">
+              <div className="flex justify-between items-center">
+                <h2 className="text-sm font-bold">查询结果</h2>
+                <span className="text-xs">共 {totalCount} 条</span>
+              </div>
+              <div className="text-xs text-gray-600 mt-1">
+                页数: {currentPage}/{pageCount} · 每页 {itemsPerPage} 条
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Export progress card */}
+        {isExporting && (
+          <div className="card card-compact bg-primary/10 border border-primary/20">
+            <div className="card-body p-3">
+              <div className="flex justify-between text-xs mb-1">
+                <span>{exportStatus}</span>
+                <span>{exportProgress}%</span>
+              </div>
+              <div className="flex gap-2 items-center">
+                <progress
+                  className="progress progress-primary flex-1"
+                  value={exportProgress}
+                  max="100"
+                ></progress>
+                <button
+                  className="btn btn-xs btn-error"
+                  onClick={handleStopExport}
+                  disabled={shouldStopExport.current}
+                >
+                  停止
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Messages */}
+        {pendingMessage && (
+          <div className="alert alert-warning py-2 text-sm flex items-center">
+            <span className="loading loading-spinner loading-xs mr-2"></span>
+            {pendingMessage}
+          </div>
+        )}
+
+        {error && (
+          <div className="alert alert-error py-2 text-sm flex justify-between">
+            <span>{error}</span>
+            <button className="btn btn-xs btn-error" onClick={handleRetry}>
+              重试
+            </button>
+          </div>
+        )}
+
+        {isLoading && !pendingMessage && (
+          <div className="alert alert-info py-2 text-sm flex items-center">
+            <span className="loading loading-spinner loading-xs mr-2"></span>
+            加载中...
+          </div>
+        )}
+      </div>
+
+      {/* Fixed bottom actions */}
+      <div className="px-3 py-2 border-t border-base-200 bg-base-100 shrink-0">
+        <div className="flex gap-2">
+          <button
+            className="btn btn-sm btn-outline flex-1"
+            onClick={handleReset}
+            disabled={isLoading || isExporting}
+          >
+            重置
+          </button>
+          <button
+            className="btn btn-sm btn-primary flex-1"
+            onClick={handleQuery}
+            disabled={isLoading || isExporting}
+          >
+            查询
+          </button>
+          <button
+            className="btn btn-sm btn-accent flex-1"
+            onClick={handleExport}
+            disabled={isLoading || isExporting || !queryResults}
+          >
+            {isExporting ? (
+              <span className="loading loading-spinner loading-xs"></span>
+            ) : '导出'}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

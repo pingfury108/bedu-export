@@ -79,6 +79,14 @@ function connectToBackground() {
         
         const response = await get_fielddetail(params);
         
+        // Remove large fields to avoid exceeding message passing limits
+        if (response.data && response.data.list && Array.isArray(response.data.list)) {
+          response.data.list = response.data.list.map(item => {
+            const { tigan, tiganUploadPic, landingURL, ...rest } = item;
+            return rest;
+          });
+        }
+        
         // Send the data back to the background script
         port.postMessage({
           action: 'fieldDetailResponse',
