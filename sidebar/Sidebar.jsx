@@ -442,6 +442,9 @@ export default function Main() {
       // Reset the stop flag before starting a new export
       shouldStopExport.current = false;
 
+      // Track whether user manually stopped during data collection
+      let wasStopped = false;
+
       // Clear any previously stored data before starting the export
       setIsExporting(true);
       setExportStatus('正在清除旧数据...');
@@ -524,13 +527,8 @@ export default function Main() {
         for (let page = 1; page <= totalPages; page++) {
           // Check if export should be stopped
           if (shouldStopExport.current) {
-            setExportStatus('导出已取消');
-            setTimeout(() => {
-              setIsExporting(false);
-              setExportProgress(0);
-              setExportStatus('');
-            }, 1500);
-            return;
+            wasStopped = true;
+            break;
           }
 
           setExportStatus(`正在收集数据 (${page}/${totalPages})...`);
@@ -594,13 +592,8 @@ export default function Main() {
         for (const user of usernames) {
           // Check if export should be stopped
           if (shouldStopExport.current) {
-            setExportStatus('导出已取消');
-            setTimeout(() => {
-              setIsExporting(false);
-              setExportProgress(0);
-              setExportStatus('');
-            }, 1500);
-            return;
+            wasStopped = true;
+            break;
           }
 
           setExportStatus(`正在收集用户 "${user}" 的数据 (${completedUsers+1}/${usernames.length})...`);
@@ -661,9 +654,9 @@ export default function Main() {
         }
       }
 
-      // Check if export should be stopped
-      if (shouldStopExport.current) {
-        setExportStatus('导出已取消');
+      // If no data was collected, cancel the export
+      if (allData.length === 0) {
+        setExportStatus('没有数据可导出');
         setTimeout(() => {
           setIsExporting(false);
           setExportProgress(0);
@@ -683,17 +676,6 @@ export default function Main() {
         if (chrome.runtime.lastError) {
           setError(`保存数据时出错: ${chrome.runtime.lastError.message}`);
           setIsExporting(false);
-          return;
-        }
-
-        // Check if export should be stopped
-        if (shouldStopExport.current) {
-          setExportStatus('导出已取消');
-          setTimeout(() => {
-            setIsExporting(false);
-            setExportProgress(0);
-            setExportStatus('');
-          }, 1500);
           return;
         }
 
@@ -753,17 +735,6 @@ export default function Main() {
           return formattedItem;
         });
 
-        // Check if export should be stopped
-        if (shouldStopExport.current) {
-          setExportStatus('导出已取消');
-          setTimeout(() => {
-            setIsExporting(false);
-            setExportProgress(0);
-            setExportStatus('');
-          }, 1500);
-          return;
-        }
-
         // Create workbook with formatted data
         const wb = XLSX.utils.book_new();
         const ws = XLSX.utils.json_to_sheet(formattedData);
@@ -772,17 +743,6 @@ export default function Main() {
         XLSX.utils.book_append_sheet(wb, ws, "数据导出");
 
         setExportProgress(80); // 80% progress after creating workbook
-
-        // Check if export should be stopped
-        if (shouldStopExport.current) {
-          setExportStatus('导出已取消');
-          setTimeout(() => {
-            setIsExporting(false);
-            setExportProgress(0);
-            setExportStatus('');
-          }, 1500);
-          return;
-        }
 
         // Generate Excel file
         setExportStatus('正在下载Excel文件...');
@@ -804,14 +764,15 @@ export default function Main() {
           fieldDetail: `${FIELD_OPTIONS.find(f => f.id === fieldType)?.name || fieldType}明细`
         };
         const fileType = fileTypeMap[userListType] || '数据';
-        link.download = `${supplierName}_${fileType}_${dateStr}.xlsx`;
+        const stopSuffix = wasStopped ? '_部分数据' : '';
+        link.download = `${supplierName}_${fileType}_${dateStr}${stopSuffix}.xlsx`;
 
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
 
         setExportProgress(100); // 100% progress after download
-        setExportStatus('导出完成!');
+        setExportStatus(wasStopped ? '导出完成（部分数据）' : '导出完成!');
 
         // Reset export state after a delay
         setTimeout(() => {
