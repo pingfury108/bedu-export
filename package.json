@@ -1,7 +1,7 @@
 {
   "license": "MIT",
-  "name": "bedu-export",
-  "description": "A baidu edu data export tools",
+  "name": "beanedu",
+  "description": "BeanEdu 小豆导出 - 百度教育数据导出工具",
   "type": "module",
   "version": "0.0.2",
   "keywords": [

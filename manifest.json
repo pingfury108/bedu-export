@@ -2,8 +2,8 @@
   "$schema": "https://json.schemastore.org/chrome-manifest.json",
   "manifest_version": 3,
   "version": "0.0.2",
-  "name": "bedu-export",
-  "description": "A baidu edu data export tools",
+  "name": "BeanEdu 小豆导出",
+  "description": "百度教育数据导出工具",
   "author": "pingfury@outlook.com",
   "icons": {
     "16": "icccc.png",
