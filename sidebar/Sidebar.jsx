@@ -10,6 +10,34 @@ function stripTime(date) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 }
 
+// Field detail options and column headers (extensible)
+const FIELD_OPTIONS = [
+  { id: 'pic', name: '图片题' }
+];
+
+const FIELD_COLUMN_MAP = {
+  pic: {
+    clueID: '线索ID',
+    clueType: '线索类型',
+    clueTypeCH: '线索类型名称',
+    uid: '用户ID',
+    uname: '用户名',
+    supplierID: '供应商ID',
+    supplierName: '供应商名称',
+    step: '学段ID',
+    stepName: '学段',
+    subjuect: '学科ID',
+    subjectName: '学科',
+    opTIme: '操作时间',
+    shitiURL: '试题链接',
+    tiganHasPic: '题干含图片',
+    tiganSourceOutside: '题干外部来源',
+    tigan: '题干内容',
+    tiganUploadPic: '题干上传图片',
+    landingURL: '落地页链接'
+  }
+};
+
 // Get default date range: endDate is tomorrow, startDate is one month before endDate
 function getDefaultDates() {
   const today = new Date();
@@ -42,6 +70,7 @@ export default function Main() {
   const [activeTab, setActiveTab] = useState("settings");
   const [productTypeId, setProductTypeId] = useState("");
   const [userListType, setUserListType] = useState("produce");
+  const [fieldType, setFieldType] = useState(FIELD_OPTIONS[0].id);
   const [supplierOptions, setSupplierOptions] = useState([]);
   const [productTypes, setProductTypes] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -129,8 +158,8 @@ export default function Main() {
           if (!isLoading) {
             fetchFilterData();
           }
-        } else if (message.action === 'produceUserListResponse' || message.action === 'auditUserListResponse') {
-          // Handle the response from get_produceuserlist or get_audituserlist
+        } else if (message.action === 'produceUserListResponse' || message.action === 'auditUserListResponse' || message.action === 'fieldDetailResponse') {
+          // Handle the response from get_produceuserlist, get_audituserlist or get_fielddetail
           setIsLoading(false);
           setPendingMessage(null);
 
@@ -249,20 +278,37 @@ export default function Main() {
 
       // If no usernames provided, send a single request with empty username
       if (usernames.length === 0) {
-        const params = {
-          startDate: formattedStartDate,
-          endDate: formattedEndDate,
-          userName: "",
-          clueType: parseInt(productTypeId),
-          sid: parseInt(supplierId),
-          pn: currentPage,
-          rn: itemsPerPage
-        };
+        let params;
+        let action;
 
-        console.log(`Sidebar is requesting ${userListType} user list with params:`, params);
+        if (userListType === "fieldDetail") {
+          action = 'fetchFieldDetail';
+          params = {
+            startTime: formattedStartDate,
+            endTime: formattedEndDate,
+            id: parseInt(supplierId),
+            clueType: parseInt(productTypeId),
+            cid: 0,
+            uname: "",
+            pn: currentPage,
+            rn: itemsPerPage,
+            role: 1,
+            field: fieldType
+          };
+        } else {
+          action = userListType === "produce" ? 'fetchProduceUserList' : 'fetchAuditUserList';
+          params = {
+            startDate: formattedStartDate,
+            endDate: formattedEndDate,
+            userName: "",
+            clueType: parseInt(productTypeId),
+            sid: parseInt(supplierId),
+            pn: currentPage,
+            rn: itemsPerPage
+          };
+        }
 
-        // Determine which action to use based on userListType
-        const action = userListType === "produce" ? 'fetchProduceUserList' : 'fetchAuditUserList';
+        console.log(`Sidebar is requesting ${userListType} with params:`, params);
 
         port.postMessage({
           action: action,
@@ -278,7 +324,7 @@ export default function Main() {
 
       // Set up a message listener for handling multiple responses
       const messageListener = (message) => {
-        if (message.action === 'produceUserListResponse' || message.action === 'auditUserListResponse') {
+        if (message.action === 'produceUserListResponse' || message.action === 'auditUserListResponse' || message.action === 'fieldDetailResponse') {
           requestsCompleted++;
 
           if (message.error) {
@@ -319,19 +365,39 @@ export default function Main() {
       usernames.forEach((user, index) => {
         // Add a small delay between requests to avoid overwhelming the server
         setTimeout(() => {
-          const params = {
-            startDate: formattedStartDate,
-            endDate: formattedEndDate,
-            userName: user,
-            clueType: parseInt(productTypeId),
-            sid: parseInt(supplierId),
-            pn: 1, // Always start from page 1 for each user
-            rn: 1000 // Request a large number to get all results for this user
-          };
+          let params;
+          let action;
+
+          if (userListType === "fieldDetail") {
+            action = 'fetchFieldDetail';
+            params = {
+              startTime: formattedStartDate,
+              endTime: formattedEndDate,
+              id: parseInt(supplierId),
+              clueType: parseInt(productTypeId),
+              cid: 0,
+              uname: user,
+              pn: 1, // Always start from page 1 for each user
+              rn: 1000, // Request a large number to get all results for this user
+              role: 1,
+              field: fieldType
+            };
+          } else {
+            action = userListType === "produce" ? 'fetchProduceUserList' : 'fetchAuditUserList';
+            params = {
+              startDate: formattedStartDate,
+              endDate: formattedEndDate,
+              userName: user,
+              clueType: parseInt(productTypeId),
+              sid: parseInt(supplierId),
+              pn: 1, // Always start from page 1 for each user
+              rn: 1000 // Request a large number to get all results for this user
+            };
+          }
 
           console.log(`Requesting data for user ${index+1}/${usernames.length}: ${user}`);
           port.postMessage({
-            action: userListType === "produce" ? 'fetchProduceUserList' : 'fetchAuditUserList',
+            action: action,
             params: params
           });
         }, index * 300); // 300ms delay between requests
@@ -415,7 +481,7 @@ export default function Main() {
         return new Promise((resolve, reject) => {
           // Set up a one-time message listener for this specific request
           const messageListener = (response) => {
-            if (response.action === 'produceUserListResponse' || response.action === 'auditUserListResponse') {
+            if (response.action === 'produceUserListResponse' || response.action === 'auditUserListResponse' || response.action === 'fieldDetailResponse') {
               port.onMessage.removeListener(messageListener);
               if (response.error) {
                 reject(response.error);
@@ -469,20 +535,40 @@ export default function Main() {
           setExportStatus(`正在收集数据 (${page}/${totalPages})...`);
 
           // Prepare query parameters
-          const params = {
-            startDate: formattedStartDate,
-            endDate: formattedEndDate,
-            userName: "",
-            clueType: parseInt(productTypeId),
-            sid: parseInt(supplierId),
-            pn: page,
-            rn: itemsPerPage
-          };
+          let params;
+          let action;
+
+          if (userListType === "fieldDetail") {
+            action = 'fetchFieldDetail';
+            params = {
+              startTime: formattedStartDate,
+              endTime: formattedEndDate,
+              id: parseInt(supplierId),
+              clueType: parseInt(productTypeId),
+              cid: 0,
+              uname: "",
+              pn: page,
+              rn: itemsPerPage,
+              role: 1,
+              field: fieldType
+            };
+          } else {
+            action = userListType === "produce" ? 'fetchProduceUserList' : 'fetchAuditUserList';
+            params = {
+              startDate: formattedStartDate,
+              endDate: formattedEndDate,
+              userName: "",
+              clueType: parseInt(productTypeId),
+              sid: parseInt(supplierId),
+              pn: page,
+              rn: itemsPerPage
+            };
+          }
 
           try {
             // Request data for this page
             const pageData = await sendMessageAsync({
-              action: userListType === "produce" ? 'fetchProduceUserList' : 'fetchAuditUserList',
+              action: action,
               params: params
             });
 
@@ -519,20 +605,40 @@ export default function Main() {
           setExportStatus(`正在收集用户 "${user}" 的数据 (${completedUsers+1}/${usernames.length})...`);
 
           // Prepare query parameters - use large rn to get all data for this user
-          const params = {
-            startDate: formattedStartDate,
-            endDate: formattedEndDate,
-            userName: user, // 使用单个已去除空格的用户名
-            clueType: parseInt(productTypeId),
-            sid: parseInt(supplierId),
-            pn: 1,
-            rn: 1000 // Request a large number to get all results for this user
-          };
+          let params;
+          let action;
+
+          if (userListType === "fieldDetail") {
+            action = 'fetchFieldDetail';
+            params = {
+              startTime: formattedStartDate,
+              endTime: formattedEndDate,
+              id: parseInt(supplierId),
+              clueType: parseInt(productTypeId),
+              cid: 0,
+              uname: user, // 使用单个已去除空格的用户名
+              pn: 1,
+              rn: 1000, // Request a large number to get all results for this user
+              role: 1,
+              field: fieldType
+            };
+          } else {
+            action = userListType === "produce" ? 'fetchProduceUserList' : 'fetchAuditUserList';
+            params = {
+              startDate: formattedStartDate,
+              endDate: formattedEndDate,
+              userName: user, // 使用单个已去除空格的用户名
+              clueType: parseInt(productTypeId),
+              sid: parseInt(supplierId),
+              pn: 1,
+              rn: 1000 // Request a large number to get all results for this user
+            };
+          }
 
           try {
             // Request data for this user
             const userData = await sendMessageAsync({
-              action: userListType === "produce" ? 'fetchProduceUserList' : 'fetchAuditUserList',
+              action: action,
               params: params
             });
 
@@ -612,7 +718,7 @@ export default function Main() {
             timeSpentPerClue: '单题平均生产耗时',
             productionBacklogRate: '供应商线索浪费率'
           };
-        } else {
+        } else if (userListType === "audit") {
           // Mapping for 试题审核 (audit)
           columnHeaders = {
             userName: '用户名',
@@ -627,6 +733,9 @@ export default function Main() {
             auditPassRate: '供应商审核通过率',
             timeSpentPerClue: '单题平均审核耗时'
           };
+        } else if (userListType === "fieldDetail") {
+          // Mapping for field detail
+          columnHeaders = FIELD_COLUMN_MAP[fieldType] || {};
         }
 
         // Transform data to include proper headers
@@ -688,7 +797,12 @@ export default function Main() {
         const now = new Date();
         const dateStr = now.toISOString().split('T')[0];
         const supplierName = supplierOptions.find(s => s.id === supplierId)?.name || '';
-        const fileType = userListType === "produce" ? "生产数据" : "审核数据";
+        const fileTypeMap = {
+          produce: '生产数据',
+          audit: '审核数据',
+          fieldDetail: `${FIELD_OPTIONS.find(f => f.id === fieldType)?.name || fieldType}明细`
+        };
+        const fileType = fileTypeMap[userListType] || '数据';
         link.download = `${supplierName}_${fileType}_${dateStr}.xlsx`;
 
         document.body.appendChild(link);
@@ -787,8 +901,30 @@ export default function Main() {
               >
                 <option value="produce">试题生产</option>
                 <option value="audit">试题审核</option>
+                <option value="fieldDetail">字段明细</option>
               </select>
             </div>
+
+            {/* Field Type Selection (only for fieldDetail) */}
+            {userListType === 'fieldDetail' && (
+              <div className="flex flex-col w-full">
+                <label className="label label-text text-sm py-1">
+                  字段类型
+                </label>
+                <select
+                  className="select select-sm select-bordered w-full text-sm"
+                  value={fieldType}
+                  onChange={(e) => setFieldType(e.target.value)}
+                  disabled={isLoading}
+                >
+                  {FIELD_OPTIONS.map(type => (
+                    <option key={type.id} value={type.id}>
+                      {type.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
 
             {/* Supplier ID Dropdown */}
             <div className="flex flex-col w-full">

@@ -260,3 +260,44 @@ export async function get_audituserlist(params = {}) {
     throw error;
   }
 }
+
+export async function get_fielddetail(params = {}) {
+  // Default parameters
+  const defaultParams = {
+    startTime: '20260617',
+    endTime: '20260624',
+    id: 45,
+    clueType: 9,
+    cid: 0,
+    uname: '',
+    pn: 1,
+    rn: 20,
+    role: 1,
+    field: 'pic'
+  };
+
+  // Merge default parameters with provided parameters
+  const queryParams = { ...defaultParams, ...params };
+
+  // Build query string
+  const queryString = Object.entries(queryParams)
+    .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
+    .join('&');
+
+  const url = `/edushop/question/dashboard/fielddetail?${queryString}`;
+
+  try {
+    const response = await fetch(url, {
+      method: 'GET'
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error('Error fetching field detail:', error);
+    throw error;
+  }
+}

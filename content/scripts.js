@@ -1,4 +1,4 @@
-import {dash_userlist_label, get_produceuserlist, get_audituserlist } from "../lib.js";
+import {dash_userlist_label, get_produceuserlist, get_audituserlist, get_fielddetail } from "../lib.js";
 
 console.log('hello from content_scripts');
 
@@ -68,6 +68,26 @@ function connectToBackground() {
         console.error('Error fetching audit user list:', error);
         port.postMessage({
           action: 'auditUserListResponse',
+          error: error.message
+        });
+      }
+    } else if (message.action === 'fetchFieldDetail') {
+      try {
+        // Call the get_fielddetail function with the provided parameters
+        const params = message.params || {};
+        console.log('Content script is calling get_fielddetail with params:', params);
+        
+        const response = await get_fielddetail(params);
+        
+        // Send the data back to the background script
+        port.postMessage({
+          action: 'fieldDetailResponse',
+          data: response
+        });
+      } catch (error) {
+        console.error('Error fetching field detail:', error);
+        port.postMessage({
+          action: 'fieldDetailResponse',
           error: error.message
         });
       }
